@@ -1,4 +1,4 @@
-# Q-Helios: a crash test for Delta's Algo Marketplace
+  # Q-Helios: a crash test for Delta's Algo Marketplace
 
 **Team CodeREX · Delta Exchange × Techfest 2026–27 hackathon**
 Live app: **https://web-production-b46f35ff.up.railway.app** · Start at the ▶ **3-minute tour** button on the first page.

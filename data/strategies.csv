@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 name,provider,underlying,instrument_type,style,leverage,tags,subscribers,total_subscribed_usd,returns_7d_pct,drawdown_pct,worst_trade_pct
 XRP Directional,Alpha Xtrades,XRP,futures,directional,1,Futures; Directional; Hybrid Swing; 1x Leverage; Reinvested,898,285886.94,3.46,5.00,-7.86
 BTC Intraday Option Scalper,Wealth Creator,BTC,options,non-directional,25,Intraday; Non-Directional; Options; Selected Days; Harvest; 25x Leverage,115,21143.93,,,-3.62
@@ -14,3 +15,21 @@ BTC Adaptive Algo - 2X Leverage,Deep Data Algo,BTC,futures,directional,2,Futures
 BTC Smart Zones Pro,L-Square Alpha,BTC,futures,futures,2,Demand Supply Zone; Futures; Medium Volatility; Reinvested; 2x leverage,17,2561.83,-4.81,4.85,-4.91
 Quant Gold Edge,QuantVol,XAUT,futures,directional,5,Futures; Directional; Hybrid Swing; 5x Leverage; Reinvested; Gold,18,2890.59,-0.88,0.88,-2.95
 ETH Night Premium Pro,Wealth Creator,ETH,options,options,25,ETH Option Selling; Options; 25x leverage; Night Session Focus; Theta Decay,70,13462.74,-2.95,7.83,-8.01
+=======
+name,provider,underlying,instrument_type,style,leverage,tags,subscribers,total_subscribed_usd,returns_7d_pct,drawdown_pct,worst_trade_pct
+XRP Directional,Alpha Xtrades,XRP,futures,directional,1,Futures; Directional; Hybrid Swing; 1x Leverage; Reinvested,898,285886.94,3.46,5.00,-7.86
+BTC Intraday Option Scalper,Wealth Creator,BTC,options,non-directional,25,Intraday; Non-Directional; Options; Selected Days; Harvest; 25x Leverage,115,21143.93,,,-3.62
+ETH Momentum,Alpha Xtrades,ETH,futures,directional,1,Futures; Directional; Hybrid Swing; 1x Leverage; Reinvested,98,18205.71,-5.21,6.34,-3.93
+SOL Trend Scout,Algo Matrix,SOL,futures,directional,1,Futures; Directional; Reinvested; 1x Leverage,81,35115.23,-11.46,11.46,-6.76
+BTC Adaptive Algo,Deep Data Algo,BTC,futures,directional,1,Futures; Directional; Reinvested; 1x Leverage; Adaptive Algo,22,14807.82,2.58,4.13,-4.01
+BTC Consistent Strangles,Analytical Trader,BTC,options,strangle,15,Options; Strangle; 15x leverage; Low Volatility; Harvest,382,227237.26,,,-6.51
+BTC Profit Engine,Wealth Creator,BTC,options,premium selling,25,Options; Premium Selling; 25x leverage; Low/Medium Volatility; Harvest,56,8908.11,,,-2.77
+ETH Consistent Strangles,Analytical Trader,ETH,options,strangle,10,Options; Strangle; 10x leverage; Medium Volatility; Harvest,344,101752.16,,,-34.70
+ETH Precision Switch,Quant Alpha,ETH,futures,directional,1,Futures; Directional; 1x leverage; Reinvested,53,6957.24,-2.94,2.94,-1.70
+ETH Trend Edge,Quant Alpha,ETH,futures,directional,1,Futures; Directional; 1x leverage; Reinvested,74,18376.75,1.96,1.87,-2.29
+ETH Momentum - 2X Leverage,Alpha Xtrades,ETH,futures,directional,2,Futures; Directional; 2x leverage; Reinvested; Hybrid Swing,169,46593.41,,,-6.29
+BTC Adaptive Algo - 2X Leverage,Deep Data Algo,BTC,futures,directional,2,Futures; Directional; 2x leverage; Reinvested; Adaptive Algo,24,9957.56,4.24,6.85,-7.07
+BTC Smart Zones Pro,L-Square Alpha,BTC,futures,futures,2,Demand Supply Zone; Futures; Medium Volatility; Reinvested; 2x leverage,17,2561.83,-4.81,4.85,-4.91
+Quant Gold Edge,QuantVol,XAUT,futures,directional,5,Futures; Directional; Hybrid Swing; 5x Leverage; Reinvested; Gold,18,2890.59,-0.88,0.88,-2.95
+ETH Night Premium Pro,Wealth Creator,ETH,options,options,25,ETH Option Selling; Options; 25x leverage; Night Session Focus; Theta Decay,70,13462.74,-2.95,7.83,-8.01
+>>>>>>> 6488a95ea83919792cde70b174690809fc3504c8
