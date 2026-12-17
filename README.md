@@ -1,7 +1,7 @@
 # Q-Helios: a crash test for Delta's Algo Marketplace
 
 **Team CodeREX · Delta Exchange × IIT Bombay Techfest 2026–27**
-**Live app:** https://q-helios.vercel.app/app/ · backup: https://q-helios.onrender.com/app/
+**Live app:** https://q-helios.vercel.app/app/
 Start with the ▶ **3-minute tour** button on the first page.
 
 ## The problem
