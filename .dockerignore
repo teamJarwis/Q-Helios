@@ -1,0 +1,13 @@
+.env
+.env.local
+.venv
+.git
+node_modules
+frontend-react/node_modules
+logs
+data/*.json
+data/.db_changed
+__pycache__
+.pytest_cache
+tests
+docs
