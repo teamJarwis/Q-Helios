@@ -8,8 +8,9 @@ from pathlib import Path
 from app.integrations.delta_orders import (
     CONTRACT_SIZES, OpenPosition, plan_changes, stop_distance, stop_orders,
 )
+from app.core.paths import STATE_DIR
 
-SETTINGS_FILE = Path(__file__).resolve().parents[2] / "data" / "autopilot.json"
+SETTINGS_FILE = STATE_DIR / "autopilot.json"
 MAX_ACTIONS_PER_HOUR = 20
 SWING_BUFFER = 0.5
 ATR_HOURS = 14

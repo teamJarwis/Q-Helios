@@ -5,8 +5,9 @@ import os
 from pathlib import Path
 
 import httpx
+from app.core.paths import STATE_DIR
 
-SENT_FILE = Path(__file__).resolve().parents[2] / "data" / "alerts_sent.json"
+SENT_FILE = STATE_DIR / "alerts_sent.json"
 API = "https://api.telegram.org"
 MAX_PER_RUN = 20
 

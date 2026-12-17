@@ -44,13 +44,16 @@ from app.core import autopilot_loop
 from app.api.brief import router as brief_router
 from app.api.subscribers import router as subscriber_router
 from app.core import auth, demo, hardening
+from app.core.paths import ON_VERCEL
 from app.core.response_cache import WARMER, ResponseCacheMiddleware
 from app.database.connection import engine, read_engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     demo.start()
-    if not demo._flag("QH_OFFLINE"):
+    # On Vercel the app only runs while answering a request, so the background
+    # cache warmer and the every-minute autopilot loop can't run there.
+    if not demo._flag("QH_OFFLINE") and not ON_VERCEL:
         WARMER.start(app)
         autopilot_loop.start()
     yield

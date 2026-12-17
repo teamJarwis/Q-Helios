@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import DATABASE_URL
+from app.core.paths import STATE_DIR
 
 
 def _sqlalchemy_url(url: str) -> str:
@@ -30,7 +31,7 @@ SessionLocal = sessionmaker(bind=engine)
 read_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
 ReadSessionLocal = sessionmaker(bind=read_engine)
 
-CHANGE_STAMP = Path(__file__).resolve().parents[2] / "data" / ".db_changed"
+CHANGE_STAMP = STATE_DIR / ".db_changed"
 
 
 @event.listens_for(engine, "commit")

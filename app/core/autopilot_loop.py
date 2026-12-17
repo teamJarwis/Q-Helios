@@ -3,11 +3,12 @@ import os
 import threading
 import time
 from pathlib import Path
+from app.core.paths import STATE_DIR
 
 log = logging.getLogger("q-helios.autopilot")
 EVERY_S = 60
 _thread: threading.Thread | None = None
-LOCK_FILE = Path(__file__).resolve().parents[2] / "data" / "autopilot.lock"
+LOCK_FILE = STATE_DIR / "autopilot.lock"
 _lock_handle = None
 NOT_STARTED: str | None = None
 

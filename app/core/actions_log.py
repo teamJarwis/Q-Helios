@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core.safe_write import write_text_atomic
+from app.core.paths import STATE_DIR
 
-LOG_FILE = Path(__file__).resolve().parents[2] / "data" / "actions_log.json"
+LOG_FILE = STATE_DIR / "actions_log.json"
 MAX_LINES = 500
 _lock = threading.Lock()
 

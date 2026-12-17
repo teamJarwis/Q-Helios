@@ -9,10 +9,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core.response_cache import _canonical
+from app.core.paths import STATE_DIR
 
 log = logging.getLogger("q-helios")
 
-SNAPSHOT_FILE = Path(__file__).resolve().parents[2] / "data" / "demo_snapshot.json"
+SNAPSHOT_FILE = STATE_DIR / "demo_snapshot.json"
 SAVE_EVERY_S = 5.0
 SKIP = ("/app", "/docs", "/redoc", "/openapi.json", "/demo/status")
 NOT_RECORDED = ("/delta/stop-loss", "/delta/live", "/delta/account-risk", "/alerts", "/db-check", "/status", "/health", "/autopilot")

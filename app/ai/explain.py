@@ -8,13 +8,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Callable
+from app.core.paths import STATE_DIR
 
 LLM_URL = os.getenv("QH_LLM_URL", "http://127.0.0.1:11434")
 LLM_MODEL = os.getenv("QH_LLM_MODEL", "llama3.2")
 TIMEOUT_S = 180
 KEEP_ALIVE = os.getenv("QH_LLM_KEEP_ALIVE", "2h")
 MAX_WORDS_PER_SENTENCE = 45
-CACHE_FILE = Path(__file__).resolve().parents[2] / "data" / "explanations.json"
+CACHE_FILE = STATE_DIR / "explanations.json"
 
 SYSTEM = (
     "You reword facts about a crypto trading strategy's risk into plain English for a beginner.\n"
