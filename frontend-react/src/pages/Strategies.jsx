@@ -16,7 +16,7 @@ export default function Strategies() {
   return (
     <section>
       <h2>Strategy cards</h2>
-      <p className="lead">What a bad day would cost each strategy.</p>
+      <p className="lead">Every Marketplace strategy and what a bad day would cost it. Click a card for the details.</p>
       {cards.data && (() => {
         const cs = cards.data.filter(c => c.worst_scenario_loss_pct != null);
         const wiped = cs.filter(c => c.worst_scenario_loss_pct <= -99.5).length;

@@ -30,7 +30,8 @@ export default function Check({ arg }) {
 
   return (
     <section>
-      <h2>Check a strategy</h2>
+      <h2>Check a strategy before you subscribe</h2>
+      <p className="lead">Pick a strategy and an amount. Q-Helios measures; you decide.</p>
       <div className="controls">
         <label className="row note">Strategy
           <Select value={id || ""} onChange={e => { setId(+e.target.value); go("check/" + e.target.value); }}>
@@ -40,28 +41,30 @@ export default function Check({ arg }) {
       </div>
       {s && <div className="stack">
         <CheckInShort s={s} amount={amount} card={card.data} />
-        <HowItWorks title="In plain English (AI)"><ExplainPanel strategyId={s.id} /></HowItWorks>
-        <Step n="1" title="How it would lose">
+        <HowItWorks title="Read it in plain English (written by the AI, checked number by number)"><ExplainPanel strategyId={s.id} /></HowItWorks>
+        <Step n="1" title="How it would lose" sub="Its recent trades replayed on bad days: fixed 5–10% moves, the year's worst real days, and a 1-in-100 day.">
           <Loaded result={card}>{c => <HowItDies c={c} s={s} amount={amount} shocksById={shocksById} />}</Loaded>
           {card.error?.status === 404 && <Note>No risk card yet (scored every hour).</Note>}
           {card.data && <SizeToLimit s={s} amount={amount} setAmount={setAmount} />}
         </Step>
-        <Step n="2" title="Is it acting differently?">
+        <Step n="2" title="Is it acting differently?" sub="Its last 10 results compared with its own past.">
           <DriftPanel strategyId={s.id} compact />
+          <a className="note" href={`#/strategies/${s.id}/alarm`}>How it trades, the similar past markets and the alarm's own track record →</a>
         </Step>
-        <Step n="3" title="Does it fall with what you hold?">
+        <Step n="3" title="Does it fall on the same days as what you hold?">
           <FallsTogether s={s} amount={amount} holdings={holdings} />
         </Step>
-        <Step n="4" title="Set your own limit">
+        <Step n="4" title="Set your own limit" sub="Your rule: if a bad day could cost this much, stop at your %. Q-Helios never writes one for you.">
           <LimitStep s={s} amount={amount} card={card.data} />
         </Step>
-        <Step n="5" title="Put the stop on Delta">
+        <Step n="5" title="Put the stop on Delta" sub="Your rule as a stop order on Delta's demo account: preview, then confirm.">
           <StopLossPanel strategyId={s.id} />
-          <a className="note" href="#/my-delta">Hedge or order guard: My Delta →</a>
+          <a className="note" href="#/my-delta">Or hedge instead of stopping: buy options against your open futures, only when the crash test is beyond your limit →</a>
+          <a className="note" href="#/my-delta">Placing your own futures order? The order guard blocks one that would take your account past your limit →</a>
         </Step>
         <div className="row">
-          <a className="btn" href={`#/checklist/${s.id}`}>Printable checklist</a>
-          <a className="btn" href={`#/compare/${s.id}`}>Compare</a>
+          <a className="btn" href={`#/checklist/${s.id}`}>One-page checklist to print</a>
+          <a className="btn" href={`#/compare/${s.id}`}>Compare with other strategies</a>
         </div>
       </div>}
     </section>
@@ -110,7 +113,7 @@ function SizeToLimit({ s, amount, setAmount }) {
     <div className="stack sizebox">
       <h4 style={{ margin: 0 }}>Size it to your limit</h4>
       <div className="controls">
-        <label className="row note">My limit ($)
+        <label className="row note">Most I can lose on a bad day ($)
           <input type="number" min="1" step="5" value={limit} onChange={e => setLimit(Math.max(0, +e.target.value || 0))} style={{ width: 100 }} /></label>
         <label className="row note">Stop-loss
           <Select value={stop} onChange={e => setStop(e.target.value)}>
@@ -125,6 +128,7 @@ function SizeToLimit({ s, amount, setAmount }) {
           {d.decision === "resize" && d.max_amount_usd >= 1 &&
             <button className="btn small" onClick={() => setAmount(Math.floor(d.max_amount_usd))}>Use {money(Math.floor(d.max_amount_usd))} instead of {money(amount)}</button>}
         </div>
+        <span className="note">{d.explanation}</span>
         <details><summary>Each measure</summary><table><tbody>
           <tr><th>Measure</th><th className="r">Loss</th><th className="r">Most money inside {money(limit)}</th></tr>
           {d.lines.map(l => <tr key={l.measure}><td>{l.measure_words}</td><td className="r num">{pct(l.loss_pct)}</td>
@@ -148,12 +152,13 @@ function FallsTogether({ s, amount, holdings }) {
     }, 300);
     return () => { alive = false; clearTimeout(t); };
   }, [s.id, amount, JSON.stringify(others)]);
-  if (!others.length) return <Note>Nothing to compare yet: add what you hold in <a href="#/portfolio">My portfolio</a>.</Note>;
+  if (!others.length) return <Note>Your portfolio is empty, so there's nothing to fall together with. Add the strategies you hold
+    in <a href="#/portfolio">My portfolio</a> (or with “+ Add to portfolio” on a strategy page) and come back.</Note>;
   if (err) return <ErrorBox error={err} />;
   if (!r) return <div className="skeleton" style={{ minHeight: 80 }} />;
   return <>
     {r.candidate_warning ? <div className="warnbox"><Icon name="warn" size={16} /> {r.candidate_warning}</div>
-      : <div className="row"><Badge kind="good">No fall-together</Badge></div>}
+      : <div className="row"><Badge kind="good">No fall-together</Badge><span className="note">{s.name} doesn't lose 20% or more on the same scenario as any of the {others.length} strategies you hold</span></div>}
     {r.fall_together.length > 0 && <details><summary>Pairs among everything (yours and this one) that fall together</summary>
       <FallTogether list={r.fall_together} total={r.fall_together_total} /></details>}
   </>;

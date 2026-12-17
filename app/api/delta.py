@@ -2,7 +2,7 @@ import hashlib
 import json
 import os
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.core import actions_log
@@ -23,12 +23,50 @@ from app.schemas.rule import RuleCheckRequest
 router = APIRouter(prefix="/delta", tags=["Delta (demo account)"])
 
 
-def get_delta_client() -> DeltaClient:
-    key, secret = os.getenv("DELTA_API_KEY"), os.getenv("DELTA_API_SECRET")
-    if not key or not secret:
-        raise HTTPException(status_code=503, detail="No Delta keys: put DELTA_API_KEY and DELTA_API_SECRET "
-                                                    "(from Delta's demo account) in .env.local and restart the server.")
-    return DeltaClient(key, secret, TESTNET_URL)
+def owner_mode() -> bool:
+    """The settings-file key (the site owner's own demo account) is used only on the owner's own computer, never on a
+    hosted server (Railway) and never when QH_DELTA_OWNER_KEY=0."""
+    hosted = any(os.getenv(v) for v in ("RAILWAY_ENVIRONMENT", "VERCEL", "RENDER", "FLY_APP_NAME", "QH_HOSTED"))
+    return (bool(os.getenv("DELTA_API_KEY") and os.getenv("DELTA_API_SECRET")) and not hosted
+            and os.getenv("QH_DELTA_OWNER_KEY", "1").strip() not in ("0", "off", "false", "no"))
+
+
+def my_delta_owner_fallback() -> bool:
+    """My Delta is for visitors: it uses the owner's settings-file key only if QH_MY_DELTA_OWNER_FALLBACK=1 (off)."""
+    return owner_mode() and os.getenv("QH_MY_DELTA_OWNER_FALLBACK", "0").strip() in ("1", "on", "true", "yes")
+
+
+def owner_client() -> DeltaClient:
+    if not owner_mode():
+        raise HTTPException(status_code=403, detail="This needs the site owner's own Delta key, which is only used on the "
+                                                    "owner's computer.")
+    return DeltaClient(os.environ["DELTA_API_KEY"], os.environ["DELTA_API_SECRET"], TESTNET_URL)
+
+
+def _visitor_key(request: Request | None) -> tuple[str, str]:
+    if request is None:
+        return "", ""
+    return (request.headers.get("x-delta-key") or "").strip(), (request.headers.get("x-delta-secret") or "").strip()
+
+
+def get_delta_client(request: Request):
+    key, secret = _visitor_key(request)
+    if key or secret:
+        if not (8 <= len(key) <= 128 and 8 <= len(secret) <= 256) or any(c.isspace() for c in key + secret):
+            raise HTTPException(status_code=422, detail="Enter your Delta API key and secret (no spaces).")
+        client = DeltaClient(key, secret, TESTNET_URL)
+        del key, secret
+        try:
+            yield client
+        finally:
+            client.key = client.secret = ""
+            client.http.close()
+        return
+    if my_delta_owner_fallback():
+        yield owner_client()
+        return
+    raise HTTPException(status_code=401, detail="Connect your Delta demo key first: press \"Connect my demo key\" and paste "
+                                                "your API key and secret. They are used for your request only, never saved.")
 
 
 def delta_error(err: Exception) -> HTTPException:
@@ -38,15 +76,27 @@ def delta_error(err: Exception) -> HTTPException:
         return HTTPException(status_code=502, detail=(
             f"Delta refused: your internet address ({ip}) isn't on this API key's whitelist. Add it on Delta's API "
             f"keys page (person icon > API Keys > edit), then try again. Nothing was sent."))
+    low = text.lower()
+    if "signature mismatch" in low or "invalid_signature" in low:
+        return HTTPException(status_code=502, detail=(
+            "Delta recognised the API key but not the secret: they don't belong together, or the secret was copied wrong. "
+            "Create a new key on Delta, copy the key and its secret straight away (the secret is shown only once) and "
+            "paste both again. Nothing was sent."))
+    if "invalid_api_key" in low:
+        return HTTPException(status_code=502, detail=(
+            "Delta doesn't know this API key: check it was copied fully, and that it is a demo key "
+            "(made on demo.delta.exchange). Nothing was sent."))
     return HTTPException(status_code=502, detail=f"{text}. Nothing was sent.")
 
 
 @router.get("/status", response_model=DeltaStatus)
-def delta_status():
-    ok = bool(os.getenv("DELTA_API_KEY") and os.getenv("DELTA_API_SECRET"))
+def delta_status(request: Request):
+    visitor = all(_visitor_key(request))
+    ok = visitor or my_delta_owner_fallback()
     return DeltaStatus(configured=ok, note=(
-        "Keys found: the app can read your demo-account positions and, when you confirm, place stop orders there."
-        if ok else "No Delta keys in .env.local: the stop-loss button stays off."))
+        "Using the Delta demo key you entered: it reads your account and, when you confirm, places orders there."
+        if visitor else "Using the site owner's own demo key (this computer only)." if ok else
+        "Connect your Delta demo key to use these tools: it is used for your requests only, never saved."))
 
 
 @router.get("/positions", response_model=list[DeltaPositionRead])

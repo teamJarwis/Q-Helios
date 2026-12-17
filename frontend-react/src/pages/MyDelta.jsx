@@ -1,103 +1,90 @@
-import { useState } from "react";
-import { api, usd } from "../api.js";
-import { BusyButton, ErrorBox, Note, Tile, useApi, useToast, InShort } from "../components/ui.jsx";
-import Icon from "../components/Icons.jsx";
-import { HedgePanel } from "../components/Hedge.jsx";
-import { GuardPanel } from "../components/Guard.jsx";
-import { StopHealthPanel } from "../components/StopHealth.jsx";
-import { AutopilotPanel } from "../components/Autopilot.jsx";
+import { deltaKey, deltaKeyHint, forgetDeltaKey, openDeltaKeyPopup } from "../components/DeltaKeyPopup.jsx";
+import { SlTpPanel } from "../components/SlTpPanel.jsx";
+import { useEffect, useState } from "react";
+import { api } from "../api.js";
+import { BusyButton, ErrorBox, Note, Select, InShort } from "../components/ui.jsx";
 
-function AutopilotInShort() {
-  const a = useApi("/autopilot").data;
-  if (!a) return null;
-  const stop = { max_loss_usd: `at most $${a.default_value} lost per position`, pct_from_entry: `a stop ${a.default_value}% from entry`,
-    swing_low: `a stop under the recent swing low${a.trail_on_delta ? ", trailed by Delta 24/7" : ""}` }[a.default_kind];
-  const tp = { aggressive: "aggressive", short_term: "short-term", balanced: "balanced", loss_cover: "loss covering" }[a.tp_style];
-  return <InShort>{a.enabled
-    ? <>The <b>autopilot is on</b>: every open futures position gets {stop}{tp ? <>, and a <b>{tp}</b> take-profit</> : ""}, checked every minute.</>
-    : <>The <b>autopilot is off</b>: nothing is placed until you confirm an order below or switch the autopilot on.</>}
-    {" "}Demo account only.</InShort>;
-}
+const STATUS = { placed: "Placed", kept: "Kept", skipped: "Skipped", failed: "Failed" };
 
-export default function MyDelta() {
-  const demo = useApi("/delta/status");
-  const live = useApi("/delta/live/status");
+function ProtectAll({ connected }) {
+  const [tp, setTp] = useState("balanced");
+  const [trail, setTrail] = useState(true);
   const [res, setRes] = useState(null), [err, setErr] = useState(null);
-  const read = async account => {
-    try { setErr(null); setRes(await api(account === "live" ? "/delta/live/account-risk" : "/delta/account-risk")); }
-    catch (e) { setErr(e); }
+  const run = async () => {
+    try {
+      setErr(null); setRes(null);
+      const r = await api("/delta/sltp/auto", { method: "POST", body: { tp_style: tp, trail } });
+      setRes(r);
+      if (r.lines.some(l => l.status === "placed")) forgetDeltaKey();
+    } catch (e) { setErr(e); }
   };
-  const bad = res?.scenarios.filter(s => s.pnl_usd != null).slice(0, 10) || [];
   return (
-    <section>
-      <h2>My Delta account</h2>
-      <p className="lead">Your demo positions, what a bad day would cost, and the tools that act on them.</p>
-      <AutopilotInShort />
-      <div className="row" style={{ marginBottom: 12 }}>
-        <BusyButton className="btn primary" onClick={() => read("demo")} disabled={demo.data && !demo.data.configured}>Read my demo account</BusyButton>
-        {live.data?.allowed && <BusyButton className="btn" onClick={() => read("live")}>Read my real account</BusyButton>}
+    <div className="card stack">
+      <b>Protect my positions automatically</b>
+      <span className="note">One click: Q-Helios reads every open futures position on your demo account, works out a stop-loss under
+        the last 24 hours' swing low and a take-profit from the same chart, and places them on Delta. Stops you already have are kept.</span>
+      <div className="row">
+        <label className="stack" style={{ gap: 4 }}>Take-profit
+          <Select value={tp} onChange={e => setTp(e.target.value)} aria-label="Take-profit style">
+            <option value="balanced">Balanced (1:1 with the stop)</option>
+            <option value="short_term">Short-term (nearest high)</option>
+            <option value="aggressive">Aggressive (2:1)</option>
+            <option value="none">No take-profit</option>
+          </Select>
+        </label>
+        <label className="row" style={{ gap: 6 }}>
+          <input type="checkbox" checked={trail} onChange={e => setTrail(e.target.checked)} />
+          Trailing stop (Delta moves it up for you 24/7)
+        </label>
       </div>
-      {demo.data && !demo.data.configured && <Note>{demo.data.note}</Note>}
+      <div className="row">
+        {connected
+          ? <BusyButton className="btn primary" onClick={run}>Protect my positions</BusyButton>
+          : <button className="btn primary" type="button" onClick={openDeltaKeyPopup}>Connect my demo key to start</button>}
+      </div>
       {err && <ErrorBox error={err} />}
-      {res && <div className="stack">
-        {res.legs.length === 0 ? <Note>No open positions Q-Helios can test on your {res.account} account.</Note> : <>
-          <div className="tiles">
-            <Tile big={res.legs.length} what={`open position(s) on your ${res.account} account`} />
-            {res.worst && <Tile big={usd(res.worst.pnl_usd)} what={`worst tested day: ${res.worst.scenario_name}`} />}
-          </div>
-          <div className="card"><table><tbody>
-            <tr><th>Position</th><th>Coin</th><th>Kind</th><th>Side</th><th className="r">Lots</th></tr>
-            {res.legs.map(l => <tr key={l.symbol}><td><b>{l.symbol}</b></td><td>{l.coin}</td><td>{l.kind}</td><td>{l.side}</td>
-              <td className="r num">{l.lots}</td></tr>)}
-          </tbody></table></div>
-          <div className="card"><b>The 10 costliest tested days for these positions</b><table><tbody>
-            {bad.map(s => <tr key={s.scenario_name}><td>{s.scenario_name}</td><td className="r num">{usd(s.pnl_usd)}</td></tr>)}
-          </tbody></table></div>
+      {res && <div className="stack" role="status">
+        {res.lines.length === 0 ? <Note>{res.note}</Note> : <>
+          <table><tbody>
+            <tr><th>Position</th><th>Result</th><th>What happened</th></tr>
+            {res.lines.map(l => <tr key={l.symbol}><td><b>{l.symbol}</b></td><td>{STATUS[l.status]}</td><td>{l.text}</td></tr>)}
+          </tbody></table>
+          <span className="note">{res.note}</span>
+          {res.lines.some(l => l.status === "placed") &&
+            <span className="note">Done: your Delta key has been removed from this browser. Check Stop Orders on demo.delta.exchange.</span>}
         </>}
-        {res.stops?.length > 0 && <Note>Your open stop orders are counted: {res.stops.join(" ")}</Note>}
-        {res.skipped.length > 0 && <Note>Not tested: {res.skipped.join("; ")}.</Note>}
       </div>}
-      <AutopilotPanel />
-      <StopHealthPanel />
-      <GuardPanel />
-      <HedgePanel />
-      <div className="card stack" style={{ marginTop: 16 }}>
-        <b>Stops on your real account</b>
-        {live.data && (live.data.allowed
-          ? <span><Icon name="unlock" size={16} /> Unlocked. The stop-loss box (Rules & stops) shows a "Real" choice; every send needs a fresh preview and
-              the typed phrase PLACE REAL ORDERS.</span>
-          : <><span><Icon name="lock" size={16} /> Locked (the safe default). To unlock, all of these are needed in <code>.env.local</code>:</span>
-              <ul>{live.data.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></>)}
-      </div>
-      <Alerts />
-    </section>
+    </div>
   );
 }
 
-function Alerts() {
-  const st = useApi("/alerts/status");
-  const pv = useApi("/alerts/preview");
-  const [err, setErr] = useState(null);
-  const toast = useToast();
-  const test = async () => {
-    try { setErr(null); await api("/alerts/test", { method: "POST" }); toast("Test alert sent to your Telegram"); }
-    catch (e) { setErr(e); }
-  };
+export default function MyDelta() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const on = () => setTick(t => t + 1);
+    window.addEventListener("qh-delta-key-connected", on);
+    window.addEventListener("qh-delta-key-removed", on);
+    return () => { window.removeEventListener("qh-delta-key-connected", on); window.removeEventListener("qh-delta-key-removed", on); };
+  }, []);
+  const connected = deltaKey();
   return (
-    <div className="card stack" style={{ marginTop: 16 }}>
-      <b>Phone alerts (Telegram)</b>
-      {st.data && <span><Icon name={st.data.configured ? "bell" : "bell-off"} size={16} /> {st.data.note}</span>}
-      {st.data?.configured
-        ? <div className="row"><BusyButton className="btn" onClick={test}>Send a test alert</BusyButton></div>
-        : <ol className="note">
-            <li>In Telegram, message <b>@BotFather</b>, send <code>/newbot</code>, and follow it: it gives you a bot token.</li>
-            <li>Send your new bot any message. Then open <code>https://api.telegram.org/bot&lt;token&gt;/getUpdates</code> and copy the
-              number after <code>"chat":{"{"}"id":</code>.</li>
-            <li>Put both in <code>.env.local</code>: <code>TELEGRAM_BOT_TOKEN=…</code> and <code>TELEGRAM_CHAT_ID=…</code>, then restart the server.</li>
-          </ol>}
-      {err && <ErrorBox error={err} />}
-      {pv.data && <span className="note">On right now: {pv.data.on_now.length} alert(s) ({pv.data.would_send.length} not sent yet).
-        They're checked after every hourly refresh; each is sent once while it stays on.</span>}
-    </div>
+    <section>
+      <h2>My Delta account</h2>
+      <p className="lead">Set a stop-loss and take-profit on your Delta demo positions automatically, using your own demo key.</p>
+      <InShort>Connect your <b>demo</b> key, press <b>Protect my positions</b>, and the orders appear on Delta. They can only close a
+        position, never open one. Your key is <b>never saved</b> and is removed from this browser once the orders are placed.
+        New here? Read <a href="#/about-stops">How to set your stop-loss</a>.</InShort>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {connected
+          ? <><span className="note">Using the Delta demo key you entered (ending …{deltaKeyHint()}).</span>
+              <button className="btn small ghost" type="button" onClick={() => { forgetDeltaKey(); setTick(t => t + 1); }}>Disconnect</button></>
+          : <button className="btn small" type="button" onClick={openDeltaKeyPopup}>Connect my demo key</button>}
+      </div>
+      <ProtectAll connected={!!connected} />
+      {connected && <details className="card" style={{ marginTop: 16 }}>
+        <summary><b>Or change one position yourself</b></summary>
+        <SlTpPanel />
+      </details>}
+    </section>
   );
 }

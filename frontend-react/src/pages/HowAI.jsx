@@ -41,7 +41,8 @@ export default function HowAI() {
   return (
     <section>
       <h2>How the AI works</h2>
-      <p className="lead">Each model has one job and is tested on trades it never saw. Failures are shown too.</p>
+      <p className="lead">A few models, each with one job, each tested on trades it never saw. Failures are shown too.
+        None of them can place an order or recommend anything.</p>
       {accuracy.data?.available && <InShort>The crash engine's predicted range held Delta's real result in
         <b> {accuracy.data.overall.in_range_pct}%</b> of {accuracy.data.overall.trades} trades it never saw (target {accuracy.data.target_pct}%),
         direction right {accuracy.data.overall.direction_right_pct}%. The position model is used only where it beats simple guesses
@@ -134,6 +135,8 @@ export default function HowAI() {
           real accounts only by script, after typing YES.</li>
         <li><b>Everything is visible.</b> Each explanation shows the facts it was given, the checks and any sentence that was refused.</li>
       </ul></div>
+      <Note style={{ marginTop: 10 }}>Numbers on this page are read live from the API: accuracy from the last accuracy check, models from
+        the last hourly run, the alarm and its luck test worked out now.</Note>
     </section>
   );
 }

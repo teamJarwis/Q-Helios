@@ -185,3 +185,34 @@ def test_a_broken_actions_log_is_set_aside_not_overwritten(tmp_path, monkeypatch
 def test_gitignore_covers_the_new_files():
     text = (ROOT / ".gitignore").read_text()
     assert "data/autopilot.lock" in text and "data/actions_log.corrupt-*.json" in text and "data/*.tmp" in text
+
+
+def tp(sym, side, price, size=1, oid=2):
+    return {**stop(sym, side, price, size, oid), "stop_order_type": "take_profit_order"}
+
+
+def test_leftover_stop_and_take_profit_are_planned_for_cancelling():
+    leftover = [stop("BTCUSD", "sell", 44_000, oid=11), tp("BTCUSD", "sell", 46_000, oid=12)]
+    kept = [stop("ETHUSD", "sell", 2_000, oid=21),
+            {**stop("C-BTC-50000-171226", "sell", 10, oid=31)},
+            {**stop("BTCUSD", "sell", 43_000, oid=41), "reduce_only": False}]
+    held = [ap.OpenPosition(85, "ETHUSD", 1, 2_100.0, 1_500.0)]
+    lines = ap.leftover_lines(held, leftover + kept)
+    assert [l["symbol"] for l in lines] == ["BTCUSD"]
+    assert [o["id"] for o in lines[0]["cancel"]] == [11, 12] and lines[0]["action"] == "cancel"
+
+
+def test_run_now_cancels_leftovers_and_a_dry_run_does_not(client):
+    f = FakeDelta()
+    f.positions = []
+    f.orders = [stop("BTCUSD", "sell", 44_000, oid=11), tp("BTCUSD", "sell", 46_000, oid=12)]
+    from app.main import app
+    app.dependency_overrides[api.client_dep] = lambda: f
+    ap.save({**SETTINGS})
+    dry = client.post("/autopilot/dry-run").json()
+    assert f.cancelled == [] and dry["lines"][0]["action"] == "cancel"
+    run = client.post("/autopilot/run-now").json()
+    assert f.cancelled == [11, 12] and f.placed == []
+    assert run["lines"][0]["action"] == "done" and len(run["done"]) == 2
+    assert ap.actions_left() == ap.MAX_ACTIONS_PER_HOUR - 2
+    assert client.post("/autopilot/run-now").json()["done"] == []

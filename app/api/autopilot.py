@@ -20,8 +20,13 @@ NOTE = ("Demo account only. Reduce-only stop-loss and take-profit orders (they c
 
 
 def _client():
-    from app.api.delta import get_delta_client
-    return get_delta_client()
+    from app.api.delta import owner_client
+    return owner_client()
+
+
+def _owner() -> bool:
+    from app.api.delta import owner_mode
+    return owner_mode()
 
 
 def client_dep():
@@ -81,6 +86,30 @@ def _cycle(db: Session, client, send: bool) -> AutopilotCycle:
     lines = ap.plan_cycle(held, orders, marks, settings, fired, charts)
     done, out, whys = [], [], []
     for line in lines:
+        if line.get("cancel"):
+            if not send:
+                out.append(AutopilotLine(symbol=line["symbol"], source=line["source"], action=line["action"], text=line["text"]))
+                continue
+            if ap.actions_left() < len(line["cancel"]):
+                out.append(AutopilotLine(symbol=line["symbol"], source=line["source"], action="paused", text=line["text"] +
+                                         f" Paused: {ap.MAX_ACTIONS_PER_HOUR} changes an hour reached; tried again later."))
+                continue
+            did = []
+            try:
+                for o in line["cancel"]:
+                    client.cancel(o)
+                    kind = "take-profit" if o.get("stop_order_type") == "take_profit_order" else "stop"
+                    did.append(f"Cancelled leftover {kind} {o.get('id')} on {line['symbol']} (no open position).")
+            except RuntimeError as err:
+                out.append(AutopilotLine(symbol=line["symbol"], source=line["source"], action="failed",
+                                         text=f"{err}. Done before the error: {' '.join(did) or 'nothing'}."))
+            else:
+                out.append(AutopilotLine(symbol=line["symbol"], source=line["source"], action="done", text=" ".join(did)))
+            if did:
+                ap.count_action(len(did))
+                done += did
+                whys.append(line["text"])
+            continue
         plan = line.get("plan")
         if not send or plan is None:
             out.append(AutopilotLine(symbol=line["symbol"], source=line["source"], action=line["action"], text=line["text"]))
@@ -119,7 +148,7 @@ def status() -> AutopilotStatus:
     s = ap.load()
     return AutopilotStatus(**{k: s[k] for k in ("enabled", "default_kind", "default_value", "trail_on_delta", "tp_style", "links",
                                                  "switched_off_reason", "changed_at")},
-                           keys_configured=bool(os.getenv("DELTA_API_KEY") and os.getenv("DELTA_API_SECRET")),
+                           keys_configured=_owner(),
                            loop_running=autopilot_loop.running(), loop_note=autopilot_loop.NOT_STARTED,
                            every_s=autopilot_loop.EVERY_S,
                            actions_left_this_hour=ap.actions_left(), max_actions_per_hour=ap.MAX_ACTIONS_PER_HOUR,
@@ -134,9 +163,9 @@ def get_autopilot():
 
 @router.put("", response_model=AutopilotStatus)
 def put_autopilot(body: AutopilotSettings, db: Session = Depends(get_db)):
-    if body.enabled and not (os.getenv("DELTA_API_KEY") and os.getenv("DELTA_API_SECRET")):
-        raise HTTPException(status_code=422, detail="No Delta demo keys in .env.local, so the autopilot can't reach "
-                                                    "Delta: it stays off.")
+    if body.enabled and not _owner():
+        raise HTTPException(status_code=422, detail="The autopilot runs only on the site owner's own computer, with the "
+                                                    "owner's demo key: it stays off here.")
     for link in body.links:
         if db.query(Subscription).filter_by(subscriber_id=link.subscriber_id, strategy_id=link.strategy_id).first() is None:
             raise HTTPException(status_code=422, detail=f"Subscriber {link.subscriber_id} isn't subscribed to strategy "

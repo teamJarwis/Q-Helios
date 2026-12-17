@@ -11,7 +11,7 @@ log = logging.getLogger("q-helios.cache")
 MAX_ENTRIES = 1000
 MAX_BYTES = 4_000_000
 NEVER = ("/health", "/db-check", "/status", "/docs", "/redoc", "/openapi.json", "/app", "/delta", "/explain/status", "/alerts",
-         "/brief", "/autopilot")
+         "/brief", "/autopilot", "/account")
 COMPUTE = re.compile(r"^/(strategies/\d+/(risk|leverage)|portfolio/(crash-test|risk|what-if|builder)|rules/check|provider/check)$")
 CRASH_TEST = re.compile(r"^/strategies/\d+/crash-test$")
 SAVED_RESULTS_READERS = ("/crash-test-results", "/rules/check", "/subscribers/")

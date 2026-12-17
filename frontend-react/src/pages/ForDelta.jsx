@@ -17,8 +17,9 @@ export default function ForDelta({ arg }) {
   const [tab, setTab] = useState(TABS.some(t => t[0] === arg) ? arg : "label");
   return (
     <section>
-      <h2>For Delta</h2>
-      <p className="lead">A risk label for every card, a risk desk for Delta's team, a check before listing.</p>
+      <h2>Q-Helios for Delta: the risk layer of the Marketplace</h2>
+      <p className="lead">Three things for Delta: a <b>risk label</b> on every strategy card, a <b>risk desk</b> for Delta's team, and a
+        <b> check before listing</b> for strategy providers. Facts only, never a recommendation.</p>
       <MarketInShort />
       <div className="subtabs" role="tablist">
         {TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}
@@ -29,9 +30,11 @@ export default function ForDelta({ arg }) {
       <div className="card" style={{ marginTop: 18 }}>
         <h3>With Delta's own data</h3>
         <ul className="note" style={{ margin: 0, paddingLeft: 20 }}>
-          <li>Exact margins per subscriber</li>
-          <li>Subscriptions as people, not counts</li>
-          <li>Updates on every trade, not every hour</li>
+          <li>Real margins: today each strategy's margin is learned from its own published trade results (the label and desk
+            already show losses as % of the money put in); Delta's margin data makes them exact for each subscriber.</li>
+          <li>Who subscribes to what: subscriptions become people (today one person in two strategies counts twice).</li>
+          <li>Live positions: the label and the desk update on every trade instead of every hour.</li>
+          <li>Runs on Delta's servers: plain Python and a free language model on the same machine; no paid service.</li>
         </ul>
       </div>
     </section>
@@ -45,18 +48,20 @@ function LabelTab() {
   const res = useApi(sid ? `/label/strategies/${sid}` : null);
   const snippet = `<iframe src="${location.origin}/app/#/embed/${sid}" width="420" height="330" style="border:0"></iframe>`;
   return (
-    <div className="grid2">
-      <div className="stack">
-        <label className="note">Strategy <Select value={sid || ""} onChange={e => setId(+e.target.value)}>
-          {strategies.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></label>
-        {res.error && <ErrorBox error={res.error} />}
+    <div className="stack fd-pair">
+      <label className="note">Strategy <Select value={sid || ""} onChange={e => setId(+e.target.value)}>
+        {strategies.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></label>
+      {res.error && <ErrorBox error={res.error} />}
+      <div className="grid2">
         {res.data ? <RiskLabel label={res.data} /> : !res.error && <div className="skeleton" />}
-      </div>
       <div className="card stack">
         <h3 style={{ margin: 0 }}>Drop it on Delta's card</h3>
         <p className="note" style={{ margin: 0 }}>The same label as data: <a href={`/label/strategies/${sid}`} target="_blank" rel="noopener">GET /label/strategies/{sid}</a> (spec
           q-helios-label/1, in the <a href="/docs#/Risk%20label" target="_blank" rel="noopener">API docs</a>), or drawn on its own at <a href={`#/embed/${sid}`}>#/embed/{sid}</a>:</p>
         <pre className="code">{snippet}</pre>
+        <p className="note" style={{ margin: 0 }}>Every number comes from the engines; nothing on it is a grade, a score or a recommendation.
+          "Fine week, then −5%+ week" counts the days its last 7 days looked fine and the next 7 lost 5% or more.</p>
+      </div>
       </div>
     </div>
   );

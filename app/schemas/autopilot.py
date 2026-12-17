@@ -39,8 +39,8 @@ class AutopilotSettings(RequestModel):
 
 class AutopilotLine(BaseModel):
     symbol: str
-    source: Literal["fired rule", "default rule", "take-profit rule"]
-    action: Literal["keep", "place", "replace", "blocked", "skipped", "paused", "done", "failed"]
+    source: Literal["fired rule", "default rule", "take-profit rule", "cleanup"]
+    action: Literal["keep", "place", "replace", "cancel", "blocked", "skipped", "paused", "done", "failed"]
     text: str
 
 

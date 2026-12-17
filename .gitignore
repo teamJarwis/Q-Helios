@@ -20,3 +20,4 @@ data/autopilot.lock
 data/actions_log.corrupt-*.json
 data/*.tmp
 q-helios-for-git-*.zip
+data/position_watch.json

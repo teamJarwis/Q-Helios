@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, when } from "../api.js";
 import { Badge, BusyButton, ErrorBox, HowItWorks, Note, useApi, Select } from "./ui.jsx";
 
-const ACTION = { skipped: ["", "no order"], keep: ["good", "in place"], place: ["serious", "will place"], replace: ["serious", "will replace"],
+const ACTION = { skipped: ["", "no order"], keep: ["good", "in place"], place: ["serious", "will place"], replace: ["serious", "will replace"], cancel: ["serious", "will cancel"],
   done: ["good", "sent"], blocked: ["critical", "not sent"], paused: ["serious", "paused"], failed: ["critical", "failed"] };
 
 function Lines({ c }) {
@@ -47,11 +47,12 @@ export function AutopilotPanel() {
     <div className="card stack" style={{ marginTop: 16 }}>
       <div className="row"><b>Stop-loss autopilot (demo account)</b>
         {s && <Badge kind={s.enabled ? "good" : ""}>{s.enabled ? `ON · checks every ${s.every_s} s` : "OFF"}</Badge>}</div>
-      <span className="note">Keeps a stop and take-profit on every open futures position, every minute.</span>
+      <span className="note">Switched on once, it keeps a stop (and, if you choose, a take-profit) on every open futures position,
+        by your rules, every minute.</span>
       {stErr && <ErrorBox error={stErr} />}
       {s?.switched_off_reason && <div className="warnbox">{s.switched_off_reason}</div>}
       {s?.enabled && s.last_error && <div className="warnbox">The last cycle couldn't run: {s.last_error}. It tries again every minute.</div>}
-      {s && !s.keys_configured && <div className="warnbox">No Delta demo keys in .env.local, so the autopilot can't run here.</div>}
+      {s && !s.keys_configured && <div className="warnbox">The autopilot runs only on the site owner's own computer, with the owner's key. Here, use "Set my stop-loss and take-profit" with your own key, and tick trailing stop so Delta keeps it moving 24/7.</div>}
       {form && <div className="stack">
         <div className="controls">
           <label className="row note">Default rule for every position
@@ -64,9 +65,12 @@ export function AutopilotPanel() {
               step={form.default_kind === "swing_low" ? 1 : 0.1} value={form.default_value}
               onChange={e => setForm({ ...form, default_value: Math.max(form.default_kind === "swing_low" ? 3 : 0.1, +e.target.value || 0.1) })} style={{ width: 80 }} /></label>
         </div>
+        {form.default_kind === "swing_low" && <span className="note">Just under the lowest price of the last {form.default_value} hours,
+          moving up with higher lows, never down.</span>}
         {form.default_kind === "swing_low" && <label className="row"><input type="checkbox" checked={!!form.trail_on_delta}
           onChange={e => setForm({ ...form, trail_on_delta: e.target.checked })} />
-          Let Delta trail it (keeps working with this computer off)</label>}
+          Let Delta trail it: place Delta's own trailing stop, which Delta's servers move up with the price 24/7, even with this
+          computer off (it trails by a fixed distance from the best price, set from the chart when placed).</label>}
         <div className="controls">
           <label className="row note">Take profit
             <Select value={form.tp_style || "none"} onChange={e => setForm({ ...form, tp_style: e.target.value })}>
@@ -77,12 +81,12 @@ export function AutopilotPanel() {
               <option value="loss_cover">loss covering: out at break-even</option></Select></label>
         </div>
         {(form.tp_style || "none") !== "none" && <span className="note">{{
-          aggressive: "Sells at the 48-hour high.",
-          short_term: "Sells one hourly range above entry.",
-          balanced: "Sells half at 1:1, the rest stays with the stop.",
-          loss_cover: "Sells back at break-even.",
-        }[form.tp_style]}</span>}
-        <span className="note">Contracts from a subscription (its fired rule sets their stop):</span>
+          aggressive: "Sells when the price reaches the highest price of the last 48 hours (where the market last turned); if it is already above that, 2 average hourly ranges above today's price.",
+          short_term: "Sells one average hourly range above your entry (never closer than a quarter range above today's price): small, quick profits.",
+          balanced: "Sells half your lots at a 1:1 target (as far above entry as your stop is below it); the other half stays with the stop or Delta's trailing stop.",
+          loss_cover: "While the trade is below entry + 0.2% (fees), sells when it climbs back there; once above, nothing to cover.",
+        }[form.tp_style]} Your rule, not advice.</span>}
+        <span className="note">Contracts that came from a subscription (Delta can't tell which did), so its fired rule decides their stop:</span>
         {form.links.map((l, i) => <div key={i} className="controls">
           <Select value={`${l.subscriber_id}:${l.strategy_id}`}
             onChange={e => { const [a, b] = e.target.value.split(":").map(Number); setLink(i, { subscriber_id: a, strategy_id: b }); }}>

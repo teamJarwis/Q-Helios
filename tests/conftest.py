@@ -1,5 +1,6 @@
 import os
 
+os.environ["QH_POSITION_ALERTS"] = "0"
 os.environ["QH_AUTOPILOT_LOOP"] = "0"
 os.environ["QH_RATE_LIMIT"] = "0"
 os.environ["QH_API_KEYS"] = ""

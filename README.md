@@ -29,7 +29,15 @@ Every input can be changed (strategy, stake, stop-loss %, scenario, pricing meth
 every number recalculates.
 
 ### 2. Act on Delta (signed orders on the demo account)
+- **Every trader uses their own key:** a popup asks for your own Delta demo API key and secret. They stay in your
+  browser tab only, are used for your requests only and are never saved or logged. The site owner's key is used only
+  on the owner's own computer.
 - **My Delta account:** your demo positions and open orders, and what a bad day would cost the whole account.
+- **Analyze my own account:** paste any demo or real Delta key (read-only is enough) for a one-off check: bad-day
+  cost, stop health, and stop-loss / take-profit prices to copy into Delta yourself.
+- **Stop-loss & take-profit panel:** suggested prices for each open position, placed on Delta only after a preview
+  and your press of Place.
+- **How to set your stop-loss:** a plain guide to choosing a stop.
 - **Stop-loss:** places, keeps, replaces or cancels reduce-only stops; blocks a stop past the liquidation price or
   already passed by the price.
 - **Hedge:** buys protective options at the ask (filled at once or cancelled) when your limit would be broken.
@@ -58,7 +66,7 @@ every number recalculates.
 ### 4. Portfolio tools
 - **My portfolio:** what your strategies would lose together on a bad day, and which ones fall on the same days.
 - **Build a portfolio:** enter a budget; for each risk level, the mix that earned most in the past (efficient frontier).
-- **Leverage calculator:** what ×2, ×3, ×5, ×10 does to a strategy's worst day.
+- **Leverage:** on each strategy's page, what ×2, ×3, ×5, ×10 does to its worst day.
 - **What-if:** change amounts in a portfolio and see the bad-day loss move.
 - **Subscribers:** each subscriber gets a report: their combined loss, their rules, and options that would have lost less.
 
@@ -105,8 +113,8 @@ uvicorn app.main:app                                     # open http://127.0.0.1
 
 ## Limits we state openly
 - Losses are measured on a $1,000 stake and converted with each strategy's margin learned from its trades.
-- Orders go to Delta's **demo** account. Delta API keys accept only whitelisted IP addresses, so order features
-  (My Delta, stops, hedge, guard, autopilot) run from a machine whose fixed IP is on the key; the public cloud links
-  show everything else.
+- Orders go to Delta's **demo** account. Delta keys with Trading permission accept only whitelisted (Indian) IP
+  addresses, so each trader adds the server's address, shown in the key popup, to their key. A host whose address
+  keeps changing (like Vercel) can't be whitelisted for good; a fixed-IP server or a laptop works.
 - On Vercel the autopilot loop and background cache warm-up are off (it only runs while answering a request).
 - Q-Helios shows facts; it is not investment advice.

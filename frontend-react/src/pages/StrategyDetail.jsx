@@ -5,10 +5,9 @@ import { ExplainPanel, TradeWhyPanel } from "../components/Explain.jsx";
 import { Badge, BusyButton, Empty, ErrorBox, Loaded, Note, Tile, useApi, useToast , Select } from "../components/ui.jsx";
 import { useData } from "../App.jsx";
 import Icon from "../components/Icons.jsx";
-import { LeveragePanel } from "./Leverage.jsx";
 import { DriftBadge, DriftPanel } from "./Alarms.jsx";
 
-const TABS = [["crash", "Crash test"], ["alarm", "Acting differently?"], ["why", "Why each trade"], ["risk", "Bad-day risk"], ["leverage", "Leverage"], ["trades", "Trades"], ["results", "Saved results"], ["about", "Details"]];
+const TABS = [["crash", "Crash test"], ["alarm", "Acting differently?"], ["why", "Why each trade"], ["risk", "Bad-day risk"], ["trades", "Trades"], ["results", "Saved results"], ["about", "Details"]];
 
 export default function StrategyDetail({ id, tab: startTab }) {
   const { byId, addHolding, holdings } = useData();
@@ -47,7 +46,6 @@ export default function StrategyDetail({ id, tab: startTab }) {
       {tab === "alarm" && <DriftPanel strategyId={id} />}
       {tab === "why" && <TradeWhyPanel strategyId={id} />}
       {tab === "risk" && <RiskTab s={s} card={c} />}
-      {tab === "leverage" && <LeveragePanel strategyId={id} />}
       {tab === "trades" && <TradesTab id={id} />}
       {tab === "results" && <ResultsTab id={id} />}
       {tab === "about" && <AboutTab s={s} />}

@@ -14,8 +14,16 @@ export const getKey = () => sessionStorage.getItem("qh_key") || "";
 export const setKey = k => k ? sessionStorage.setItem("qh_key", k) : sessionStorage.removeItem("qh_key");
 export const authHeaders = () => getKey() ? { authorization: "Bearer " + getKey() } : {};
 
-export async function api(path, { method = "GET", body } = {}) {
-  const init = { method, headers: authHeaders() };
+const deltaHeaders = path => {
+  if (!path.startsWith("/delta/") || path.startsWith("/delta/live")) return {};
+  const k = sessionStorage.getItem("qh_delta_demo_key"), s = sessionStorage.getItem("qh_delta_demo_secret");
+  const at = +sessionStorage.getItem("qh_delta_demo_at") || 0;
+  if (!k || !s || Date.now() - at > 30 * 60_000) return {};
+  return { "x-delta-key": k, "x-delta-secret": s };
+};
+
+export async function api(path, { method = "GET", body, headers } = {}) {
+  const init = { method, headers: { ...authHeaders(), ...deltaHeaders(path), ...(headers || {}) } };
   if (body !== undefined) { init.body = JSON.stringify(body); init.headers["content-type"] = "application/json"; }
   let res;
   try { res = await fetch(path, init); }

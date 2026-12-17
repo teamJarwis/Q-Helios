@@ -10,10 +10,11 @@ import Check from "./pages/Check.jsx";
 import HowAI from "./pages/HowAI.jsx";
 import ForDelta from "./pages/ForDelta.jsx";
 import Portfolio from "./pages/Portfolio.jsx";
-import Leverage from "./pages/Leverage.jsx";
+import AboutStops from "./pages/AboutStops.jsx";
 import Alarms from "./pages/Alarms.jsx";
 import { EmbedLabel } from "./components/Label.jsx";
 import { TourBar, TourButton } from "./components/Tour.jsx";
+import { DeltaKeyPopup } from "./components/DeltaKeyPopup.jsx";
 const lazyPage = load => lazy(() => load().then(m => { sessionStorage.removeItem("qh_chunk_reload"); return m; }).catch(err => {
   if (!sessionStorage.getItem("qh_chunk_reload")) { sessionStorage.setItem("qh_chunk_reload", "1"); location.reload(); return new Promise(() => {}); }
   sessionStorage.removeItem("qh_chunk_reload");
@@ -29,6 +30,7 @@ const Accuracy = lazyPage(() => import("./pages/Accuracy.jsx"));
 const Survey = lazyPage(() => import("./pages/Survey.jsx"));
 const Wording = lazyPage(() => import("./pages/Wording.jsx"));
 const MyDelta = lazyPage(() => import("./pages/MyDelta.jsx"));
+const MyAccount = lazyPage(() => import("./pages/MyAccount.jsx"));
 const Brief = lazyPage(() => import("./pages/Brief.jsx"));
 const Compare = lazyPage(() => import("./pages/Compare.jsx"));
 const Checklist = lazyPage(() => import("./pages/Checklist.jsx"));
@@ -40,6 +42,8 @@ const PAGES = [
   ["delta", "For Delta", ForDelta],
   ["ai", "How the AI works", HowAI],
   ["my-delta", "My Delta account", MyDelta, "Act on Delta"],
+  ["my-account", "Analyze my own account", MyAccount, "Act on Delta"],
+  ["about-stops", "How to set your stop-loss", AboutStops, "Act on Delta"],
   ["rules", "Your rules & stops", Rules, "Act on Delta"],
   ["brief", "Daily brief", Brief, "Act on Delta"],
   ["checklist", "Checklist to print", Checklist, "Act on Delta"],
@@ -48,7 +52,6 @@ const PAGES = [
   ["accuracy", "How accurate is it?", Accuracy, "Compare & proof"],
   ["portfolio", "My portfolio", Portfolio, "All tools"],
   ["builder", "Build a portfolio", Builder, "All tools"],
-  ["leverage", "Leverage", Leverage, "All tools"],
   ["marketplace", "Risk across the Marketplace", Marketplace, "All tools"],
   ["scenarios", "The bad days we test", Scenarios, "All tools"],
   ["prices", "Prices", Prices, "All tools"],
@@ -57,8 +60,8 @@ const PAGES = [
   ["wording", "Wording (legal)", Wording, "All tools"],
 ];
 
-const SHORT = { overview: ["Overview", "sun", "Home"], check: ["Check", "shield", "Check"], strategies: ["Strategies", "layers", "Cards"], delta: ["For Delta", "delta", "Delta"], ai: ["How AI works", "spark", "AI"] };
-const MAIN = 5;
+const SHORT = { overview: ["Overview", "sun", "Home"], check: ["Check", "shield", "Check"], strategies: ["Strategies", "layers", "Cards"], delta: ["For Delta", "delta", "Delta"], ai: ["How AI works", "spark", "AI"], "my-delta": ["My Delta", "wallet", "My Delta"] };
+const MAIN = 6;
 const parseHash = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
 export const go = path => { location.hash = "#/" + path; };
 
@@ -254,9 +257,13 @@ export default function App() {
           <TourBar />
           {data.error && <div className="errbox" style={{ marginBottom: 14 }}>{data.error.message}</div>}
           <div key={known + (arg || "")} className="page"><Suspense fallback={<div className="skeleton" style={{ minHeight: 160 }} />}>{body}</Suspense></div>
-          <p className="disclaimer">Numbers, never advice. Orders go only to Delta's demo account, when you confirm or switch the autopilot on. “No number” means not enough data.</p>
+          <p className="disclaimer">Q-Helios never recommends a strategy or a trade. It acts on Delta only as you set it: orders reach
+            Delta's demo account when you press confirm, or, if you switch the stop-loss autopilot on, as reduce-only
+            stops by your own rules; a real account only through scripts/delta_stop_loss.py, when you run it. Crash-test percentages are of a $1,000 stake; risk labels and
+            the risk desk turn them into % of the money put in, using each strategy's margin learned from its trades. “No number” means there wasn't enough data, and Q-Helios won't guess.</p>
         </main>
         <Tooltip />
+        <DeltaKeyPopup />
       </ToastProvider>
     </DataContext.Provider>
   );

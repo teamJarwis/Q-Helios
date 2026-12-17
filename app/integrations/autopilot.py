@@ -174,7 +174,29 @@ def plan_cycle(held: list[OpenPosition], open_orders: list[dict], marks: dict[st
                            current_stop(p, open_orders, planned))
             if line:
                 lines.append(line)
+    lines += leftover_lines(held, open_orders)
     return sorted(lines, key=lambda x: (x["symbol"], x.get("kind") == "take_profit"))
+
+
+LEFTOVER_TYPES = ("stop_loss_order", "take_profit_order")
+
+
+def leftover_lines(held: list[OpenPosition], open_orders: list[dict]) -> list[dict]:
+    open_syms = {p.symbol for p in held if p.size}
+    by_sym: dict[str, list[dict]] = {}
+    for o in open_orders:
+        sym = str(o.get("product_symbol") or "")
+        if (o.get("reduce_only") and o.get("stop_order_type") in LEFTOVER_TYPES and sym.endswith("USD") and "-" not in sym
+                and sym not in open_syms and o.get("state", "pending") in ("open", "pending")):
+            by_sym.setdefault(sym, []).append(o)
+    lines = []
+    for sym, orders in sorted(by_sym.items()):
+        what = ", ".join(f"{'take-profit' if o['stop_order_type'] == 'take_profit_order' else 'stop'} {o.get('id')}"
+                         for o in orders)
+        lines.append({"symbol": sym, "source": "cleanup", "action": "cancel", "plan": None, "cancel": orders,
+                      "text": f"No open {sym} position, so the leftover {what} will be cancelled: they can't protect "
+                              f"anything now and would wrongly apply to your next {sym} position."})
+    return lines
 
 
 def current_stop(p: OpenPosition, open_orders: list[dict], planned: dict | None) -> float | None:

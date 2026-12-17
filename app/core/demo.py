@@ -16,7 +16,7 @@ log = logging.getLogger("q-helios")
 SNAPSHOT_FILE = STATE_DIR / "demo_snapshot.json"
 SAVE_EVERY_S = 5.0
 SKIP = ("/app", "/docs", "/redoc", "/openapi.json", "/demo/status")
-NOT_RECORDED = ("/delta/stop-loss", "/delta/live", "/delta/account-risk", "/alerts", "/db-check", "/status", "/health", "/autopilot")
+NOT_RECORDED = ("/delta/stop-loss", "/delta/live", "/delta/account-risk", "/alerts", "/db-check", "/status", "/health", "/autopilot", "/account", "/delta")
 MAX_BYTES = 4_000_000
 
 

@@ -210,46 +210,6 @@ export function FrontierChart({ points, selected, onSelect, limit, best }) {
   );
 }
 
-export function LeverageChart({ levels, amount }) {
-  if (!levels.length) return null;
-  const W = 680, labelW = 60, mid = 370, rowH = 30, top = 22, H = top + levels.length * rowH + 4;
-  const maxLoss = Math.max(amount, ...levels.map(l => -l.es_99_usd)), maxGain = Math.max(1, ...levels.map(l => Math.abs(l.past_return_30d_usd ?? 0)));
-  const xl = v => mid - v / maxLoss * (mid - labelW - 70), xg = v => mid + v / maxGain * (W - mid - 70);
-  const money = v => (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
-  return (
-    <>
-      <div className="legend"><span><i style={{ background: "var(--loss)" }} />Average loss on the worst 1 day in 100</span>
-        <span><i style={{ background: "var(--gain)" }} />Past return per 30 days (×leverage, not a forecast)</span>
-        <span><i className="whisker" style={{ background: "none", borderTop: "2px dashed var(--text)" }} />The whole amount</span></div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Loss and past return at each leverage">
-        <text x={(labelW + mid) / 2} y="12" textAnchor="middle">← loss on a 1-in-100 day</text>
-        <text x={(mid + W) / 2} y="12" textAnchor="middle">past return per 30 days →</text>
-        <line className="zero" x1={mid} x2={mid} y1={top - 4} y2={H} />
-        <line x1={xl(amount)} x2={xl(amount)} y1={top - 4} y2={H} stroke="var(--text)" strokeDasharray="4 3" />
-        {levels.map((l, i) => {
-          const y = top + i * rowH, c = y + rowH / 2, loss = Math.max(0, -l.es_99_usd), gain = l.past_return_30d_usd;
-          const tip = `×${l.leverage}\nLoss on a 1-in-100 day: ${money(l.es_99_usd)}\nWorst real day: ${money(l.worst_day_usd)}\n` +
-            `Wiped out on ${l.wipeout_days} of the real stretches (${l.wipeout_share_pct}%)` +
-            (gain != null ? `\nPast return: ${money(gain)} per 30 days` : "");
-          return (
-            <g key={l.leverage} data-tip={tip}>
-              <rect className="hit" x="0" y={y} width={W} height={rowH} />
-              <text className="lbl" x={labelW - 8} y={c + 4} textAnchor="end" fontWeight="700">×{l.leverage}</text>
-              <rect className="mark" x={xl(loss)} y={c - 8} width={Math.max(1, mid - xl(loss))} height="16" rx="3" fill="var(--loss)" stroke="var(--surface)" strokeWidth="2" />
-              <text className="val" x={xl(loss) - 6} y={c + 4} textAnchor="end" paintOrder="stroke" stroke="var(--surface)" strokeWidth="4">
-                {money(l.es_99_usd)}{l.wipeout_days > 0 ? " !" : ""}</text>
-              {gain != null && <>
-                <rect className="mark" x={gain >= 0 ? mid : xg(gain)} y={c - 8} width={Math.max(1, Math.abs(xg(gain) - mid))} height="16" rx="3"
-                  fill={gain >= 0 ? "var(--gain)" : "var(--loss)"} opacity={gain >= 0 ? 1 : 0.5} stroke="var(--surface)" strokeWidth="2" />
-                <text className="val" x={Math.max(xg(gain), mid) + 6} y={c + 4}>{money(gain)}</text></>}
-            </g>
-          );
-        })}
-      </svg>
-    </>
-  );
-}
-
 export function ResultsChart({ trades, recent, beforeAvg, recentAvg, show = 60 }) {
   const list = trades.slice(-show);
   if (!list.length) return <Empty>No finished trades yet.</Empty>;

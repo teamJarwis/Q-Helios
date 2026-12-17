@@ -16,6 +16,8 @@ from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 
 from app.api.accuracy import router as accuracy_router
 from app.api.crash_tests import router as crash_test_router
+from app.api.account import router as account_router
+from app.api.sltp import router as sltp_router
 from app.api.delta import router as delta_router
 from app.api.drift import router as drift_router
 from app.api.explain import router as explain_router
@@ -111,6 +113,8 @@ def database_bad_value(request: Request, error: DataError):
     return JSONResponse(status_code=422, content={"detail": "A value is too large or not valid for the database."})
 
 
+app.include_router(account_router)
+app.include_router(sltp_router)
 app.include_router(strategy_router)
 app.include_router(position_router)
 app.include_router(scenario_router)

@@ -43,6 +43,13 @@ def running() -> bool:
 
 
 def tick() -> None:
+    from app.alerts import position_watch
+
+    position_watch.tick()
+    _autopilot_tick()
+
+
+def _autopilot_tick() -> None:
     from fastapi import HTTPException
 
     from app.api import autopilot as api

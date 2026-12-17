@@ -16,7 +16,7 @@ OPEN = ("/app", "/health", "/auth/status", "/demo/status")
 DOCS = ("/docs", "/redoc", "/openapi.json")
 DELTA_ONLY_READS = ("/risk-desk", "/delta", "/subscribers", "/subscriptions", "/survey/results", "/db-check", "/alerts",
                     "/brief", "/autopilot")
-PUBLIC_POSTS = re.compile(r"^/survey/answers$")
+PUBLIC_POSTS = re.compile(r"^/(survey/answers|account/analyze|account/sltp/(preview|send))$")
 PROVIDER = re.compile(r"^/provider/(check|sample\.csv)$")
 
 

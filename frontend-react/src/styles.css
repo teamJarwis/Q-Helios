@@ -645,3 +645,19 @@ details.how .how-body p { margin: 0 0 8px; }
 .form .row > input { min-width: 0; flex: 1 1 auto; }
 .form .row > .btn { flex: none; }
 .pill.tools .btn.small.icon { width: 36px; padding: 0; }
+
+.fd-pair .grid2 { align-items: stretch; gap: 18px; }
+.fd-pair .grid2 > .card { height: 100%; padding: 24px; margin: 0; max-width: none; display: flex; flex-direction: column; gap: 14px; }
+.fd-pair .risk-label { max-width: none; }
+.fd-pair .risk-label .label-foot { margin-top: auto; }
+.fd-pair .grid2 > .card > h3 { margin: 0; font-size: 19px; }
+
+.delta-popup { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 24px)); }
+.delta-popup h3 { font-size: 28px; }
+.delta-popup .dk-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.delta-popup .dk-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-2); }
+.delta-popup .dk-field input { width: 100%; }
+
+.copy-row { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.copy-head { font-size: 15px; }
+.copy-val { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }

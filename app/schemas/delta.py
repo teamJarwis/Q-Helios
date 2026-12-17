@@ -6,7 +6,7 @@ from app.schemas.base import RequestModel
 
 
 class DeltaStatus(BaseModel):
-    configured: bool = Field(description="True when DELTA_API_KEY and DELTA_API_SECRET are in .env.local.")
+    configured: bool = Field(description="True when this request carries a Delta demo key, or the owner's own key is in use on this computer.")
     account: Literal["demo"] = "demo"
     note: str
 

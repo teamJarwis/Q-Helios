@@ -136,9 +136,9 @@ def test_no_keys_means_no_button(client, monkeypatch):
     monkeypatch.delenv("DELTA_API_KEY", raising=False)
     monkeypatch.delenv("DELTA_API_SECRET", raising=False)
     assert client.get("/delta/status").json()["configured"] is False
-    assert client.get("/delta/positions").status_code == 503
+    assert client.get("/delta/positions").status_code == 401
     r = client.post("/delta/stop-loss/preview", json={"subscriber_id": 1, "strategy_id": 1, "symbols": ["BTCUSD"]})
-    assert r.status_code == 503
+    assert r.status_code == 401 and "Connect your Delta demo key" in r.json()["detail"]
 
 
 def test_delta_answers_are_never_cached():
